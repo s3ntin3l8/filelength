@@ -24,6 +24,18 @@ Install a pinned release (static binaries and `checksums.txt` on the [releases p
 go run github.com/s3ntin3l8/filelength/cmd/filelength@v0.1.0
 ```
 
+### As a pre-commit hook
+
+```yaml
+repos:
+  - repo: https://github.com/s3ntin3l8/filelength
+    rev: v0.1.0   # use the latest release tag
+    hooks:
+      - id: filelength
+```
+
+pre-commit builds the tool itself (`language: golang`), so the repo needs no Go setup.
+
 ## Config
 
 `.filelength.json` at the repo root is optional; every field has a default.

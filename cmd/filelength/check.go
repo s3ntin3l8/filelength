@@ -16,7 +16,11 @@ type baseline struct {
 	Files map[string]int `json:"files"`
 }
 
-func run(cfg config, baseRef string, update, initBaseline bool) int {
+func run(cfg config, baseRef string, strict, update, initBaseline bool) int {
+	if strict && baseRef == "" {
+		fmt.Fprintln(os.Stderr, "filelength: -strict needs -base: without a base ref the raised-entry check cannot run")
+		return 2
+	}
 	counts, err := measure(cfg)
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "filelength:", err)
@@ -33,7 +37,7 @@ func run(cfg config, baseRef string, update, initBaseline bool) int {
 	res := evaluate(counts, bl)
 
 	if baseRef != "" {
-		raised, err := raisedAgainst(cfg, baseRef, bl)
+		raised, err := raisedAgainst(cfg, baseRef, strict, bl)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "filelength:", err)
 			return 2
@@ -138,18 +142,29 @@ func evaluate(counts map[string]int, bl baseline) result {
 // baseline is found through the config as it was on the base ref, so a PR
 // cannot dodge the check by moving the baseline path. A base without a
 // baseline file (the PR that introduces the guard) has nothing to raise.
-func raisedAgainst(cfg config, ref string, bl baseline) ([]failure, error) {
+func raisedAgainst(cfg config, ref string, strict bool, bl baseline) ([]failure, error) {
 	if err := exec.Command("git", "rev-parse", "--verify", "--quiet", ref+"^{commit}").Run(); err != nil {
 		return nil, fmt.Errorf("base ref %q does not resolve; CI must fetch full history (fetch-depth: 0) and the base branch", ref)
 	}
-	oldPath, err := baselinePathAt(cfg, ref)
+	// Compare against the fork point, not the tip: the default branch may have
+	// lowered an entry since this branch started, and that is not this branch
+	// raising it. In a PR's merge checkout the two are the same commit.
+	out0, err := exec.Command("git", "merge-base", "HEAD", ref).Output()
+	if err != nil {
+		return nil, fmt.Errorf("no merge base between HEAD and %q; CI must fetch full history (fetch-depth: 0)", ref)
+	}
+	at := strings.TrimSpace(string(out0)) // the fork point; messages keep the caller's ref name
+	oldPath, err := baselinePathAt(cfg, at)
 	if err != nil {
 		return nil, err
 	}
-	if !existsAt(ref, oldPath) {
+	if !existsAt(at, oldPath) {
+		if strict {
+			return nil, fmt.Errorf("-strict: %s has no baseline at %s, so nothing can be compared; adopt the guard in a PR checked without -strict", ref, oldPath)
+		}
 		return nil, nil
 	}
-	out, err := exec.Command("git", "show", ref+":"+oldPath).Output()
+	out, err := exec.Command("git", "show", at+":"+oldPath).Output()
 	if err != nil {
 		return nil, fmt.Errorf("read %s on %s: %w", oldPath, ref, err)
 	}

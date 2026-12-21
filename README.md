@@ -36,6 +36,8 @@ go run github.com/s3ntin3l8/filelength/cmd/filelength@v0.1.0
 }
 ```
 
+`limit` only seeds the baseline on `-init`. After that the baseline's own `limit` is authoritative, because `-base` guards it against being raised; a `.filelength.json` limit that disagrees with it is an error. `-base` finds the base ref's baseline through the config *as committed on that ref*, so moving `baseline` in a PR cannot hide a raised entry.
+
 `exclude` entries ending in `/` are directory prefixes; the others are `path.Match` globs tried against the whole path and the file name.
 
 ## Exit codes

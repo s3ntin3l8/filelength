@@ -21,7 +21,14 @@ var defaultExcludes = []string{"third_party/", "vendor/", "node_modules/"}
 // so a repo with no config file gets a 1200-line limit and the baseline at
 // .filelength-baseline.json.
 type config struct {
-	// Limit is the code-line ceiling for every file not in the baseline.
+	// file is the path the config was read from (set by loadConfig), so -base
+	// can read the same file on the base ref.
+	file string
+	// limitSet records that the config file named a limit explicitly.
+	limitSet bool
+	// Limit seeds the baseline's limit on -init. Afterwards the baseline's own
+	// "limit" is authoritative (it is the value -base guards against raising),
+	// and a config limit that disagrees with it is an error.
 	Limit int `json:"limit"`
 	// Baseline is the path of the ratchet file, relative to the repo root.
 	Baseline string `json:"baseline"`
@@ -32,7 +39,7 @@ type config struct {
 }
 
 func loadConfig(file string, explicit bool) (config, error) {
-	cfg := config{}
+	cfg := config{file: file}
 	raw, err := os.ReadFile(file)
 	switch {
 	case err == nil:
@@ -45,6 +52,7 @@ func loadConfig(file string, explicit bool) (config, error) {
 	default:
 		return cfg, err
 	}
+	cfg.limitSet = cfg.Limit != 0
 	if cfg.Limit == 0 {
 		cfg.Limit = defaultLimit
 	}

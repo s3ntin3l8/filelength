@@ -134,19 +134,28 @@ func evaluate(counts map[string]int, bl baseline) result {
 }
 
 // raisedAgainst compares the baseline with the one on the base ref and fails
-// every entry that is new or higher: the ratchet only turns one way. A base
-// without a baseline (the PR that introduces the guard) has nothing to raise.
+// every entry that is new or higher: the ratchet only turns one way. The base
+// baseline is found through the config as it was on the base ref, so a PR
+// cannot dodge the check by moving the baseline path. A base without a
+// baseline file (the PR that introduces the guard) has nothing to raise.
 func raisedAgainst(cfg config, ref string, bl baseline) ([]failure, error) {
 	if err := exec.Command("git", "rev-parse", "--verify", "--quiet", ref+"^{commit}").Run(); err != nil {
 		return nil, fmt.Errorf("base ref %q does not resolve; CI must fetch full history (fetch-depth: 0) and the base branch", ref)
 	}
-	out, err := exec.Command("git", "show", ref+":"+cfg.Baseline).Output()
+	oldPath, err := baselinePathAt(cfg, ref)
 	if err != nil {
+		return nil, err
+	}
+	if !existsAt(ref, oldPath) {
 		return nil, nil
+	}
+	out, err := exec.Command("git", "show", ref+":"+oldPath).Output()
+	if err != nil {
+		return nil, fmt.Errorf("read %s on %s: %w", oldPath, ref, err)
 	}
 	var old baseline
 	if err := json.Unmarshal(out, &old); err != nil {
-		return nil, fmt.Errorf("baseline on %s is not valid JSON: %w", ref, err)
+		return nil, fmt.Errorf("%s on %s is not valid JSON: %w", oldPath, ref, err)
 	}
 	var fs []failure
 	if old.Limit != 0 && bl.Limit > old.Limit {
@@ -164,6 +173,34 @@ func raisedAgainst(cfg config, ref string, bl baseline) ([]failure, error) {
 	return fs, nil
 }
 
+// baselinePathAt returns where the baseline lived on ref: the "baseline" of the
+// config file as committed there, or the default when there was none. An
+// unreadable config on the base fails closed instead of guessing.
+func baselinePathAt(cfg config, ref string) (string, error) {
+	if !existsAt(ref, cfg.file) {
+		return defaultBaseline, nil
+	}
+	out, err := exec.Command("git", "show", ref+":"+cfg.file).Output()
+	if err != nil {
+		return "", fmt.Errorf("read %s on %s: %w", cfg.file, ref, err)
+	}
+	var old struct {
+		Baseline string `json:"baseline"`
+	}
+	if err := json.Unmarshal(out, &old); err != nil {
+		return "", fmt.Errorf("%s on %s is not valid JSON: %w", cfg.file, ref, err)
+	}
+	if old.Baseline == "" {
+		return defaultBaseline, nil
+	}
+	return old.Baseline, nil
+}
+
+// existsAt reports whether path is a blob on ref.
+func existsAt(ref, path string) bool {
+	return exec.Command("git", "cat-file", "-e", ref+":"+path).Run() == nil
+}
+
 func report(bl baseline, res result) int {
 	if len(res.shrunk) > 0 {
 		names := keys(res.shrunk)
@@ -179,7 +216,7 @@ func report(bl baseline, res result) int {
 		}
 	}
 	if len(res.failures) == 0 {
-		fmt.Printf("OK - no file over %d code lines grew; %d file(s) still over the limit.\n", bl.Limit, len(bl.Files)-len(res.shrunk))
+		fmt.Printf("OK - no file over %d code lines grew; %d file(s) still over the limit.\n", bl.Limit, stillOver(bl, res))
 		return 0
 	}
 	fmt.Fprintf(os.Stderr, "filelength: %d problem(s)\n", len(res.failures))
@@ -188,6 +225,26 @@ func report(bl baseline, res result) int {
 	}
 	fmt.Fprintf(os.Stderr, "\nPut new code in a sibling file instead of growing a giant. Never raise a baseline entry.\n")
 	return 1
+}
+
+// stillOver counts the baseline entries whose file exists and is still over
+// the limit (a stale entry or one that shrank under it is about to go).
+func stillOver(bl baseline, res result) int {
+	stale := map[string]bool{}
+	for _, n := range res.stale {
+		stale[n] = true
+	}
+	n := 0
+	for name := range bl.Files {
+		if stale[name] {
+			continue
+		}
+		if now, shrunk := res.shrunk[name]; shrunk && now <= bl.Limit {
+			continue
+		}
+		n++
+	}
+	return n
 }
 
 func writeUpdate(cfg config, bl baseline, res result) int {
@@ -244,6 +301,8 @@ func readBaseline(cfg config) (baseline, error) {
 	}
 	if bl.Limit == 0 {
 		bl.Limit = cfg.Limit
+	} else if cfg.limitSet && cfg.Limit != bl.Limit {
+		return baseline{}, fmt.Errorf("limit %d in %s differs from the %d in %s; the baseline's limit is authoritative because -base guards it against being raised (lower it there, or re-run -init)", cfg.Limit, cfg.file, bl.Limit, cfg.Baseline)
 	}
 	if bl.Files == nil {
 		bl.Files = map[string]int{}

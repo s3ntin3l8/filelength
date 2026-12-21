@@ -4,7 +4,7 @@ A per-file code-line ceiling with a **ratchet** baseline, for repos that want to
 
 - Every file stays at or under the limit (default **1200 code lines**: blank and comment-only lines excluded, tests included).
 - Files already over it are recorded in a baseline at their current size and may **only shrink**.
-- In CI, `-base <ref>` also refuses a baseline entry that was added or raised relative to the default branch, so the ratchet cannot be loosened by editing the baseline.
+- In CI, `-base <ref>` also refuses a baseline entry that was added or raised relative to the default branch, so the ratchet cannot be loosened by editing the baseline. The comparison is against the fork point (`git merge-base HEAD <ref>`), so a default branch that lowered an entry since you branched is not read as you raising it. `-strict` makes the check fail instead of passing quietly when it cannot run: it needs `-base`, and the base must already have a baseline. Use it for pull requests; leave it off for the PR that first adopts the guard.
 
 Languages: Go (exact, via `go/scanner`), TypeScript/JavaScript, SQL, Java, Kotlin, Swift, Rust, Python. A line with code and a trailing comment counts; every line of a multi-line string counts (a Python docstring or a raw SQL query is code). Files with a `Code generated ... DO NOT EDIT` or `@generated` header, `.d.ts`, `.min.js`, and `third_party/`, `vendor/`, `node_modules/` are never measured.
 
@@ -14,6 +14,7 @@ Languages: Go (exact, via `go/scanner`), TypeScript/JavaScript, SQL, Java, Kotli
 filelength -init                  # write the first baseline from the tree, commit it
 filelength                        # check (pre-commit hook)
 filelength -base origin/main      # check + refuse a raised baseline (CI; needs fetch-depth: 0)
+filelength -base origin/main -strict   # ...and fail if that comparison cannot run
 filelength -update                # after a split: lower or drop entries that shrank
 filelength -version
 ```

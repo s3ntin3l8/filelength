@@ -23,8 +23,6 @@ type syntax struct {
 }
 
 var (
-	cLike = syntax{lineComment: "//", blockComments: true, quotes: `'"`, escapes: true}
-
 	syntaxByExt = map[string]syntax{
 		".go":    {goScanner: true},
 		".ts":    {lineComment: "//", blockComments: true, quotes: `'"`, backtick: true, escapes: true},

@@ -153,18 +153,18 @@ func raisedAgainst(cfg config, ref string, strict bool, bl baseline) ([]failure,
 	if err != nil {
 		return nil, fmt.Errorf("no merge base between HEAD and %q; CI must fetch full history (fetch-depth: 0)", ref)
 	}
-	ref = strings.TrimSpace(string(out0))
-	oldPath, err := baselinePathAt(cfg, ref)
+	at := strings.TrimSpace(string(out0)) // the fork point; messages keep the caller's ref name
+	oldPath, err := baselinePathAt(cfg, at)
 	if err != nil {
 		return nil, err
 	}
-	if !existsAt(ref, oldPath) {
+	if !existsAt(at, oldPath) {
 		if strict {
 			return nil, fmt.Errorf("-strict: %s has no baseline at %s, so nothing can be compared; adopt the guard in a PR checked without -strict", ref, oldPath)
 		}
 		return nil, nil
 	}
-	out, err := exec.Command("git", "show", ref+":"+oldPath).Output()
+	out, err := exec.Command("git", "show", at+":"+oldPath).Output()
 	if err != nil {
 		return nil, fmt.Errorf("read %s on %s: %w", oldPath, ref, err)
 	}

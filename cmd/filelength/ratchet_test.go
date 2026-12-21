@@ -104,9 +104,13 @@ func TestOnlyTrackedFilesAreMeasured(t *testing.T) {
 		t.Fatalf("untracked file: exit %d, want 0", got)
 	}
 	r.write("frontend/src/deep/huge.ts", strings.Repeat("export const x = 1;\n", 30))
-	r.commit("nested")
+	r.git("add", "frontend") // stage only the nested file; .wt stays untracked
 	if got := run(cfg, "", false, false, false); got != 1 {
 		t.Fatalf("nested tracked file: exit %d, want 1", got)
+	}
+	r.git("rm", "-q", "--cached", "-r", "frontend")
+	if got := run(cfg, "", false, false, false); got != 0 {
+		t.Fatalf("only the untracked tree left: exit %d, want 0", got)
 	}
 }
 

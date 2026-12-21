@@ -29,12 +29,12 @@ go run github.com/s3ntin3l8/filelength/cmd/filelength@v0.1.0
 ```yaml
 repos:
   - repo: https://github.com/s3ntin3l8/filelength
-    rev: v0.1.0   # use the latest release tag
+    rev: v0.2.0   # the first release that ships the hook; later tags work too
     hooks:
       - id: filelength
 ```
 
-pre-commit builds the tool itself (`language: golang`), so the repo needs no Go setup.
+pre-commit builds the tool itself (`language: golang`), so the repo needs no Go setup. The hook checks the working tree; the "baseline entry was raised" comparison needs `-base <ref>` and belongs in CI. The hook manifest exists from v0.2.0 on: pre-commit reads it from the pinned `rev`.
 
 ## Config
 

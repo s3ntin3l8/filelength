@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0](https://github.com/s3ntin3l8/filelength/compare/v0.2.1...v0.3.0) (2026-12-21)
+
+
+### Features
+
+* -strict, fork-point comparison for -base, and the ratchet boundary cases ported from Mullion ([#8](https://github.com/s3ntin3l8/filelength/issues/8)) ([15a546d](https://github.com/s3ntin3l8/filelength/commit/15a546d28006b05aeade4e909916a78cd6decca0))
+
 ## [0.2.1](https://github.com/s3ntin3l8/filelength/compare/v0.2.0...v0.2.1) (2026-12-21)
 
 

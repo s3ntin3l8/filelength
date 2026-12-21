@@ -1,0 +1,9 @@
+# Hook for pre-commit (https://pre-commit.com): pre-commit builds the tool from
+# this repo at the pinned rev, so the consuming repo needs no Go setup.
+- id: filelength
+  name: file-length ratchet
+  description: Fails when a baselined file grows or a new file crosses the code-line limit (the raised-entry check needs -base and runs in CI).
+  entry: filelength
+  language: golang
+  always_run: true
+  pass_filenames: false

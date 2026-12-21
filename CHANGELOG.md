@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/s3ntin3l8/filelength/compare/v0.2.0...v0.2.1) (2026-12-21)
+
+
+### Bug Fixes
+
+* build with older Go toolchains again (go 1.24 plus toolchain go1.27.5) ([#6](https://github.com/s3ntin3l8/filelength/issues/6)) ([cf8fd11](https://github.com/s3ntin3l8/filelength/commit/cf8fd1184141272c7d61d8b2963df82083baf26e))
+
 ## [0.2.0](https://github.com/s3ntin3l8/filelength/compare/v0.1.0...v0.2.0) (2026-12-21)
 
 

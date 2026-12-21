@@ -1,0 +1,51 @@
+# filelength
+
+A per-file code-line ceiling with a **ratchet** baseline, for repos that want to stop monoliths without a big-bang refactor.
+
+- Every file stays at or under the limit (default **1200 code lines**: blank and comment-only lines excluded, tests included).
+- Files already over it are recorded in a baseline at their current size and may **only shrink**.
+- In CI, `-base <ref>` also refuses a baseline entry that was added or raised relative to the default branch, so the ratchet cannot be loosened by editing the baseline.
+
+Languages: Go (exact, via `go/scanner`), TypeScript/JavaScript, SQL, Java, Kotlin, Swift, Rust, Python. A line with code and a trailing comment counts; every line of a multi-line string counts (a Python docstring or a raw SQL query is code). Files with a `Code generated ... DO NOT EDIT` or `@generated` header, `.d.ts`, `.min.js`, and `third_party/`, `vendor/`, `node_modules/` are never measured.
+
+## Use
+
+```sh
+filelength -init                  # write the first baseline from the tree, commit it
+filelength                        # check (pre-commit hook)
+filelength -base origin/main      # check + refuse a raised baseline (CI; needs fetch-depth: 0)
+filelength -update                # after a split: lower or drop entries that shrank
+filelength -version
+```
+
+Install a pinned release (static binaries and `checksums.txt` on the [releases page](https://github.com/s3ntin3l8/filelength/releases)) or, with Go:
+
+```sh
+go run github.com/s3ntin3l8/filelength/cmd/filelength@v0.1.0
+```
+
+## Config
+
+`.filelength.json` at the repo root is optional; every field has a default.
+
+```json
+{
+  "limit": 1200,
+  "baseline": ".filelength-baseline.json",
+  "exclude": ["internal/db/migrations/", "*.pb.go", "docs/contract/*"]
+}
+```
+
+`exclude` entries ending in `/` are directory prefixes; the others are `path.Match` globs tried against the whole path and the file name.
+
+## Exit codes
+
+`0` ok, `1` a file grew or a new file is over the limit (or the baseline was raised), `2` usage or I/O error.
+
+## Limits of the counter
+
+It is a character walker, not a parser: a Rust raw string containing a bare `"` or a JS regex literal holding a quote can misread a line. An unterminated ordinary string resets at the end of the line so one such line cannot corrupt the rest of the file.
+
+## License
+
+AGPL-3.0, see [LICENSE](LICENSE).

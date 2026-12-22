@@ -6,8 +6,8 @@
 // other file must stay at or under the limit. Counting is code lines (not
 // blank, not wholly a comment) over the tracked files of the languages it
 // knows, tests included. Files with a "Code generated ... DO NOT EDIT" or
-// "@generated" header, .d.ts and .min.js files, and the configured excludes
-// are not measured.
+// "@generated" header (or a comment saying generated and do not edit), .d.ts
+// and .min.js files, and the configured excludes are not measured.
 //
 //	filelength                    check (the pre-commit hook)
 //	filelength -base origin/main  also refuse a raised baseline (CI)

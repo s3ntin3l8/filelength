@@ -109,9 +109,13 @@ func generated(src []byte) bool {
 }
 
 // isComment reports whether a trimmed line starts a comment in any of the
-// supported languages (C-style, hash, SQL, HTML).
+// supported languages (C-style, hash, SQL). A block-comment continuation is
+// "* text" or "*/"; a bare "*x" is a dereference, not a comment.
 func isComment(l []byte) bool {
-	for _, p := range []string{"//", "/*", "*", "#", "--", "<!--"} {
+	if len(l) == 1 && l[0] == '*' {
+		return true
+	}
+	for _, p := range []string{"//", "/*", "* ", "*/", "#", "--"} {
 		if bytes.HasPrefix(l, []byte(p)) {
 			return true
 		}

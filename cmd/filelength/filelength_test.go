@@ -136,6 +136,7 @@ func TestGenerated(t *testing.T) {
 		"x := \"generated, do not edit\"\n",        // code, not a comment
 		"// generated at build time\npackage x\n",  // no "do not edit"
 		"// do not edit this by hand\npackage x\n", // no "generated"
+		"*p = \"generated; do not edit\"\n",        // dereference, not a comment
 	} {
 		if generated([]byte(src)) {
 			t.Fatalf("false positive: %q", src)

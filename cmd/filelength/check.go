@@ -81,8 +81,10 @@ func measure(cfg config) (map[string]int, error) {
 	return counts, nil
 }
 
-// generated reports a "Code generated ... DO NOT EDIT" or "@generated" marker
-// in the file's first lines.
+// generated reports a generated-file marker in the file's first lines: a
+// "Code generated ... DO NOT EDIT" or "@generated" line, or any comment line
+// that says "generated" and "do not edit" in any case ("GENERATED - do not
+// edit", "Auto-generated file. Do not edit.").
 func generated(src []byte) bool {
 	head := src
 	if len(head) > 2048 {
@@ -94,6 +96,27 @@ func generated(src []byte) bool {
 			return true
 		}
 		if bytes.HasPrefix(bytes.TrimLeft(l, "/*# "), []byte("@generated")) {
+			return true
+		}
+		if isComment(l) {
+			low := bytes.ToLower(l)
+			if bytes.Contains(low, []byte("generated")) && bytes.Contains(low, []byte("do not edit")) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+// isComment reports whether a trimmed line starts a comment in any of the
+// supported languages (C-style, hash, SQL). A block-comment continuation is
+// "* text" or "*/"; a bare "*x" is a dereference, not a comment.
+func isComment(l []byte) bool {
+	if len(l) == 1 && l[0] == '*' {
+		return true
+	}
+	for _, p := range []string{"//", "/*", "* ", "*/", "#", "--"} {
+		if bytes.HasPrefix(l, []byte(p)) {
 			return true
 		}
 	}

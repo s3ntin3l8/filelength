@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.4.0](https://github.com/s3ntin3l8/filelength/compare/v0.3.0...v0.4.0) (2026-12-23)
+
+
+### Features
+
+* recognise case-insensitive generated/do-not-edit comment headers ([#10](https://github.com/s3ntin3l8/filelength/issues/10)) ([9d831e0](https://github.com/s3ntin3l8/filelength/commit/9d831e066150c9e6add997db7867895765751384))
+
 ## [0.3.0](https://github.com/s3ntin3l8/filelength/compare/v0.2.1...v0.3.0) (2026-12-21)
 
 

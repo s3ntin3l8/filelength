@@ -9,6 +9,12 @@ on:
 permissions:
   contents: read
 
+# A new push cancels the older run of the same pull request. Other runs get
+# their own group (run_id), so they are never cancelled or dropped.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
 jobs:
   test-go:
     permissions:
